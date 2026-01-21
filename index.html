@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متتبع العادات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* عام */
+  * { box-sizing: border-box; }
+  body { font-family: 'Cairo', sans-serif; background: #0f172a; color: #fff; margin: 0; padding: 20px; }
+  h1,h2 { text-align:center; margin: 10px 0; }
+  p { text-align:center; margin:5px 0; }
+  input, button { padding: 8px; margin:5px; border-radius:5px; border:none; font-size: 14px; }
+  input { width: 200px; }
+  button { background:#16a34a; color:white; cursor:pointer; }
+  button:disabled { background:#555; cursor: not-allowed; }
+  
+  /* الجدول */
+  table { border-collapse: collapse; width:100%; margin-top:20px; }
+  th, td { border:1px solid #888; padding:5px; text-align:center; min-width:25px; }
+  th { background:#1f2937; }
+  td.done { background:#4ade80; color:#000; font-weight:bold; }
+  td:hover { opacity:0.8; }
+
+  /* إضافة عادة */
+  .habit-input { text-align:center; margin-top:15px; }
+  .habit-input input { width: 250px; }
+  
+  /* الأزرار */
+  .month-buttons { text-align:center; margin-top:10px; }
+  .month-buttons button { margin:0 10px; }
+
+  /* تنسيق الجوال */
+  @media(max-width:600px){
+    input { width: 100%; margin-bottom:5px; }
+    .habit-input input { width: 70%; margin-bottom:5px; }
+    table { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>📱 متتبع العادات السنوي</h1>
+
+<div style="text-align:center; margin-bottom:10px;">
+  <input type="text" id="nameInput" placeholder="اسمك">
+  <input type="number" id="yearInput" placeholder="السنة">
+</div>
+
+<h2 id="monthTitle"></h2>
+<p id="progressText">نسبة الإنجاز: 0%</p>
+
+<div class="month-buttons">
+  <button id="prevMonth">◀ الشهر السابق</button>
+  <button id="nextMonth">الشهر التالي ▶</button>
+</div>
+
+<div class="habit-input">
+  <input type="text" id="newHabit" placeholder="إضافة عادة جديدة">
+  <button id="addHabit">إضافة</button>
+</div>
+
+<table id="habitTable">
+  <thead id="tableHead"></thead>
+  <tbody id="tableBody"></tbody>
+</table>
+
+<p style="margin-top:20px;">💾 الحفظ تلقائي • 🌙 وضع ليلي • 📱 تطبيق ويب</p>
+
+<script>
+const months = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+let month = 0;
+let name = localStorage.getItem("name") || "";
+let year = localStorage.getItem("year") || new Date().getFullYear();
+let habits = JSON.parse(localStorage.getItem("habits")) || [
+  "الصلاة في وقتها","قيام الليل","صيام نافلة","ورد قرآن","الأذكار","الصدقة","المشي 30 دقيقة","شرب 2 لتر ماء","النوم مبكرًا"
+];
+let log = JSON.parse(localStorage.getItem("log")) || {};
+
+document.getElementById('nameInput').value = name;
+document.getElementById('yearInput').value = year;
+
+function saveData() {
+  localStorage.setItem("name", name);
+  localStorage.setItem("year", year);
+  localStorage.setItem("habits", JSON.stringify(habits));
+  localStorage.setItem("log", JSON.stringify(log));
+}
+
+function renderTable() {
+  document.getElementById("monthTitle").innerText = months[month];
+  const head = document.getElementById("tableHead");
+  const body = document.getElementById("tableBody");
+  
+  head.innerHTML = "<tr><th>العادة / اليوم</th>" + Array.from({length:31},(_,i)=>`<th>${i+1}</th>`).join('') + "</tr>";
+  body.innerHTML = "";
+  
+  habits.forEach(h=>{
+    const tr = document.createElement("tr");
+    const tdHabit = document.createElement("td");
+    tdHabit.innerText = h;
+    tr.appendChild(tdHabit);
+    for(let d=1; d<=31; d++){
+      const td = document.createElement("td");
+      const key = `${year}-${month}-${d}-${h}`;
+      if(log[key]) td.classList.add("done");
+      td.onclick = ()=>{
+        log[key] = !log[key];
+        td.classList.toggle("done");
+        updateProgress();
+        saveData();
+      };
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  });
+  updateProgress();
+}
+
+function updateProgress(){
+  const total = habits.length*31;
+  let done=0;
+  habits.forEach(h=>{ for(let d=1;d<=31;d++){ if(log[`${year}-${month}-${d}-${h}`]) done++; }});
+  document.getElementById("progressText").innerText = "نسبة الإنجاز: "+Math.round(done/total*100)+"%";
+}
+
+document.getElementById("prevMonth").onclick = ()=>{ if(month>0) month--; renderTable(); }
+document.getElementById("nextMonth").onclick = ()=>{ if(month<11) month++; renderTable(); }
+
+document.getElementById("addHabit").onclick = ()=>{
+  const newH = document.getElementById("newHabit").value.trim();
+  if(newH){ habits.push(newH); document.getElementById("newHabit").value=""; saveData(); renderTable();}
+}
+
+document.getElementById("nameInput").oninput = e=>{name=e.target.value; saveData();}
+document.getElementById("yearInput").oninput = e=>{year=e.target.value; saveData();}
+
+renderTable();
+</script>
+
+</body>
+</html>
